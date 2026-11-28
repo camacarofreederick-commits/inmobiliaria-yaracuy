@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inmobiliaria Yaracuy — Casas, Carros, Motos y Más</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0f172a',
+            emeraldBrand: '#059669',
+            goldBrand: '#d97706'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra superior -->
+  <header class="bg-navy text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-emeraldBrand/20 border border-emeraldBrand/50 p-2.5 rounded-xl text-emerald-300">
+          <i data-lucide="building-2" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Inmobiliaria Yaracuy</h1>
+            <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-goldBrand/20 text-amber-300 border border-goldBrand/40">Comisión 5% - 10%</span>
+          </div>
+          <p class="text-xs text-slate-300">Carros, Casas, Motos y Otros en todo el estado Yaracuy</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span id="cloudStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+          <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-amber-400"></i>
+          Modo Local
+        </span>
+        <button id="openAdminBtn" class="inline-flex items-center gap-2 bg-emeraldBrand hover:bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition shadow">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          Acceso Asesor / Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero y filtros -->
+  <section class="bg-gradient-to-br from-navy via-slate-900 to-slate-800 text-white py-10 px-4 border-b border-slate-700">
+    <div class="max-w-7xl mx-auto">
+      <div class="max-w-3xl mb-6">
+        <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight mb-2">
+          Compra y venta directa en <span class="text-emerald-400">Yaracuy</span>
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base">
+          Explora casas, terrenos, carros, motos y oportunidades especiales en San Felipe, Yaritagua, Chivacoa, Nirgua y demás municipios con atención directa por WhatsApp.
+        </p>
+      </div>
+
+      <!-- Pestañas rápidas por categoría -->
+      <div id="categoryTabs" class="flex flex-wrap gap-2 mb-5"></div>
+
+      <!-- Barra de búsqueda y filtros -->
+      <div class="bg-white text-slate-800 p-4 rounded-2xl shadow-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="lg:col-span-2 relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="Buscar por título, marca, modelo o sector..."
+            class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emeraldBrand" />
+        </div>
+
+        <div>
+          <select id="municipioFilter" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emeraldBrand">
+            <option value="">Todos los municipios</option>
+          </select>
+        </div>
+
+        <div>
+          <select id="estadoFilter" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emeraldBrand">
+            <option value="Disponible">Solo Disponibles</option>
+            <option value="Todos">Disponibles y Vendidos</option>
+            <option value="Vendido">Vendidos</option>
+          </select>
+        </div>
+
+        <div>
+          <input id="maxPriceInput" type="number" min="0" step="100" placeholder="Precio máx. USD ($)"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emeraldBrand" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Catálogo principal -->
+  <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+      <div>
+        <h3 id="catalogHeading" class="text-xl font-bold text-navy">Todas las publicaciones</h3>
+        <p id="resultsCount" class="text-xs text-slate-500">Cargando catálogo...</p>
+      </div>
+      <button id="resetFiltersBtn" class="text-xs font-semibold text-emeraldBrand hover:underline inline-flex items-center gap-1">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        Limpiar filtros
+      </button>
+    </div>
+
+    <div id="listingsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+    <!-- Banner de consignación para propietarios -->
+    <section class="mt-12 bg-gradient-to-r from-navy to-slate-800 text-white rounded-2xl p-6 sm:p-8 shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 border border-slate-700">
+      <div class="space-y-2 max-w-2xl">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-goldBrand/20 text-amber-300 border border-goldBrand/40">
+          <i data-lucide="percent" class="w-3.5 h-3.5"></i>
+          Esquema Transparente del 5% al 10%
+        </span>
+        <h3 class="text-xl sm:text-2xl font-bold">¿Tienes una casa, carro, moto o bien para vender en Yaracuy?</h3>
+        <p class="text-sm text-slate-300">
+          Publicamos y promovemos tu bien con gestión directa de compradores y comisión acordada entre el <strong class="text-white">5% y el 10%</strong> según el tipo de operación y monto. Sin adelantos engañosos.
+        </p>
+      </div>
+      <a id="consignWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer"
+        class="shrink-0 inline-flex items-center gap-2 bg-emeraldBrand hover:bg-emerald-600 text-white font-semibold px-5 py-3 rounded-xl shadow transition">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        Consignar por WhatsApp
+      </a>
+    </section>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="bg-navy text-slate-400 text-xs py-6 px-4 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p>© <span id="yearSpan"></span> Inmobiliaria Yaracuy — Gestión directa de casas, carros, motos y otros bienes.</p>
+      <p>Atención en San Felipe, Yaritagua, Chivacoa, Nirgua y todo Yaracuy.</p>
+    </div>
+  </footer>
+
+  <!-- Modal de detalle de publicación -->
+  <div id="detailModal" class="fixed inset-0 z-40 hidden modal-backdrop items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="relative">
+        <img id="detailImg" src="" alt="" class="w-full h-64 object-cover bg-slate-200" />
+        <button id="closeDetailModal" class="absolute top-3 right-3 bg-navy/80 hover:bg-navy text-white p-2 rounded-full">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+        <span id="detailBadge" class="absolute bottom-3 left-3 px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-navy shadow"></span>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p id="detailLocation" class="text-xs font-semibold text-emeraldBrand uppercase tracking-wide"></p>
+            <h3 id="detailTitle" class="text-2xl font-extrabold text-navy mt-0.5"></h3>
+          </div>
+          <div id="detailPrice" class="text-2xl font-extrabold text-emeraldBrand"></div>
+        </div>
+
+        <div id="detailSpecs" class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs"></div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase text-slate-400 mb-1">Descripción y detalles</h4>
+          <p id="detailDesc" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+          <span id="detailStatusText" class="text-xs font-semibold"></span>
+          <a id="detailWhatsAppLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 bg-emeraldBrand hover:bg-emerald-600 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            Consultar por WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Login Admin -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-emeraldBrand/10 text-emeraldBrand">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-navy text-lg">Acceso Asesor / Admin</h3>
+            <p class="text-xs text-slate-500">Gestión privada de catálogo y comisiones (5% - 10%)</p>
+          </div>
+        </div>
+        <button id="closeLoginModal" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Contraseña de acceso</label>
+          <input id="adminPasswordInput" type="password" required placeholder="Ingresa tu contraseña"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emeraldBrand" />
+          <p class="text-[11px] text-slate-400 mt-1">Clave inicial por defecto: <code class="font-mono text-slate-600">yaracuy2026</code></p>
+        </div>
+        <p id="loginError" class="text-xs text-red-600 font-semibold hidden">Contraseña incorrecta. Intenta de nuevo.</p>
+        <button type="submit" class="w-full bg-navy hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl transition">
+          Entrar al Panel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Panel Administrativo Completo -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-2 sm:p-4">
+    <div class="bg-slate-50 rounded-2xl max-w-6xl w-full max-h-[93vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <!-- Encabezado Admin -->
+      <div class="bg-navy text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="layout-dashboard" class="w-5 h-5 text-emerald-400"></i>
+          <div>
+            <h3 class="font-bold text-base sm:text-lg">Panel Administrativo — Inmobiliaria Yaracuy</h3>
+            <p class="text-xs text-slate-300">Publicaciones, control de comisiones (5% - 10%), WhatsApp y sincronización</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="logoutAdminBtn" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700">
+            Cerrar sesión
+          </button>
+          <button id="closeAdminModal" class="text-slate-300 hover:text-white p-1.5">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-6">
+        <!-- Pestañas internas del Admin -->
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+          <button data-admin-tab="listings" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-navy text-white">
+            Publicaciones y Comisiones
+          </button>
+          <button data-admin-tab="settings" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+            WhatsApp, Seguridad y Nube
+          </button>
+        </div>
+
+        <!-- TAB 1: PUBLICACIONES Y COMISIONES -->
+        <div id="adminTabListings" class="space-y-6">
+          <!-- Tarjetas financieras privadas -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500">Comisión Proyectada (Disponibles)</p>
+              <p id="statProjectedComm" class="text-2xl font-extrabold text-emeraldBrand mt-1">$0</p>
+              <p id="statProjectedVolume" class="text-[11px] text-slate-400 mt-0.5">Inventario disponible: $0</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500">Comisión Concretada (Vendidos)</p>
+              <p id="statClosedComm" class="text-2xl font-extrabold text-goldBrand mt-1">$0</p>
+              <p id="statClosedCount" class="text-[11px] text-slate-400 mt-0.5">0 operaciones vendidas</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500">Comisión Total de Cartera</p>
+              <p id="statTotalComm" class="text-2xl font-extrabold text-navy mt-1">$0</p>
+              <p id="statAvgRate" class="text-[11px] text-slate-400 mt-0.5">Tasa promedio: 0.0%</p>
+            </div>
+          </div>
+
+          <!-- Formulario Crear / Editar -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h4 id="formTitle" class="font-bold text-navy text-base flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-emeraldBrand"></i>
+                Nueva Publicación
+              </h4>
+              <button id="cancelEditBtn" type="button" class="hidden text-xs text-slate-500 hover:text-navy underline">
+                Cancelar edición
+              </button>
+            </div>
+
+            <form id="listingForm" class="space-y-4">
+              <input type="hidden" id="editId" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Categoría *</label>
+                  <select id="fCategory" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option value="Carros">🚗 Carros</option>
+                    <option value="Casas">🏠 Casas</option>
+                    <option value="Motos">🏍️ Motos</option>
+                    <option value="Otros">📦 Otros</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Municipio en Yaracuy *</label>
+                  <select id="fMunicipio" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Precio al Público (USD $) *</label>
+                  <input id="fPrice" type="number" min="1" step="any" required placeholder="Ej. 12500"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Estado</label>
+                  <select id="fStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option value="Disponible">Disponible</option>
+                    <option value="Vendido">Vendido</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Título del anuncio *</label>
+                  <input id="fTitle" type="text" required placeholder="Ej. Toyota Corolla 2015 automático o Casa en Urb. Las Tapias"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+
+                <div>
+                  <label id="fSpecLabel" class="block text-xs font-bold text-slate-600 mb-1">Especificación principal *</label>
+                  <input id="fSpec" type="text" required placeholder="Ej. 145.000 km / Automático"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+
+              <!-- Campos dinámicos adicionales según categoría -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label id="fExtraLabel" class="block text-xs font-bold text-slate-600 mb-1">Detalle / Condición</label>
+                  <input id="fExtra" type="text" placeholder="Ej. Papeles al día, único dueño"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Foto (URL o subir desde dispositivo)</label>
+                  <div class="flex gap-2">
+                    <input id="fImageUrl" type="text" placeholder="https://... o sube archivo"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                    <label class="shrink-0 cursor-pointer inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700">
+                      <i data-lucide="upload" class="w-4 h-4"></i>
+                      Foto
+                      <input id="fImageFile" type="file" accept="image/*" class="hidden" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Selector de Comisión 5% al 10% + Calculadora en tiempo real -->
+              <div class="bg-slate-900 text-white rounded-2xl p-4 border border-slate-700 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="fCommission" class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    Comisión del Asesor (5% a 10%)
+                  </label>
+                  <span id="commissionValueBadge" class="text-sm font-extrabold px-3 py-1 rounded-full bg-emeraldBrand text-white">7.5%</span>
+                </div>
+
+                <input id="fCommission" type="range" min="5" max="10" step="0.5" value="7.5"
+                  class="w-full accent-emerald-400 cursor-pointer" />
+
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-comm-preset="5" class="comm-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">5%</button>
+                  <button type="button" data-comm-preset="6" class="comm-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">6%</button>
+                  <button type="button" data-comm-preset="7" class="comm-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">7%</button>
+                  <button type="button" data-comm-preset="8" class="comm-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">8%</button>
+                  <button type="button" data-comm-preset="9" class="comm-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">9%</button>
+                  <button type="button" data-comm-preset="10" class="comm-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600">10%</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-xs">
+                  <div>
+                    <span class="text-slate-400 block">Precio Público</span>
+                    <strong id="calcPublicPrice" class="text-sm text-white">$0</strong>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">Ganancia Asesor</span>
+                    <strong id="calcAdvisorGain" class="text-sm text-emerald-400">$0</strong>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">Neto Propietario</span>
+                    <strong id="calcOwnerNet" class="text-sm text-amber-300">$0</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Descripción completa</label>
+                <textarea id="fDesc" rows="3" placeholder="Detalles adicionales, ubicación exacta, facilidades o condiciones de negociación..."
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              </div>
+
+              <div class="flex justify-end gap-2">
+                <button type="submit" class="inline-flex items-center gap-2 bg-emeraldBrand hover:bg-emerald-600 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span id="submitListingText">Publicar Anuncio</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tabla / Lista de Inventario Admin -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h4 class="font-bold text-navy text-base mb-3">Inventario Registrado</h4>
+            <div id="adminListingsContainer" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: WHATSAPP, SEGURIDAD Y NUBE -->
+        <div id="adminTabSettings" class="hidden grid-cols-1 md:grid-cols-2 gap-6">
+          <form id="settingsForm" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h4 class="font-bold text-navy text-base flex items-center gap-2">
+              <i data-lucide="settings" class="w-4 h-4 text-emeraldBrand"></i>
+              WhatsApp y Contraseña
+            </h4>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Número de WhatsApp receptor (con código de país, sin +)</label>
+              <input id="sWhatsapp" type="text" required placeholder="Ej. 584120000000"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Nueva contraseña del panel Admin</label>
+              <input id="sPassword" type="password" placeholder="Déjalo vacío para mantener la actual"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <button type="submit" class="bg-navy hover:bg-slate-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
+              Guardar Configuración
+            </button>
+            <p id="settingsSavedMsg" class="text-xs text-emerald-600 font-semibold hidden">Configuración guardada correctamente.</p>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h4 class="font-bold text-navy text-base flex items-center gap-2">
+              <i data-lucide="cloud" class="w-4 h-4 text-emeraldBrand"></i>
+              Sincronización en la Nube (Firebase Realtime DB)
+            </h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Opcional: pega la URL de tu base de datos de Firebase (ej. <code class="bg-slate-100 px-1 py-0.5 rounded">https://tu-proyecto-default-rtdb.firebaseio.com</code>) para sincronizar publicaciones entre dispositivos.
+            </p>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">URL de Firebase Realtime Database</label>
+              <input id="sFirebaseUrl" type="url" placeholder="https://...firebaseio.com"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="connectCloudBtn" type="button" class="bg-emeraldBrand hover:bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+                Conectar y Sincronizar Nube
+              </button>
+              <button id="disconnectCloudBtn" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-4 py-2 rounded-xl border border-slate-300">
+                Usar solo Modo Local
+              </button>
+            </div>
+            <p id="cloudMsg" class="text-xs text-slate-600"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MUNICIPIOS = [
+      'San Felipe', 'Yaritagua', 'Chivacoa', 'Nirgua', 'Cocorote',
+      'Aroa', 'Urachiche', 'Boraure', 'Independencia', 'Sabana de Parra',
+      'Guama', 'Yumare'
+    ];
+
+    const CATEGORIES = ['Todos', 'Carros', 'Casas', 'Motos', 'Otros'];
+
+    const DEFAULT_SETTINGS = {
+      whatsapp: '584120000000',
+      passwordHash: 'yaracuy2026',
+      firebaseUrl: ''
+    };
+
+    const SAMPLE_LISTINGS = [
+      {
+        id: 'seed-1',
+        category: 'Casas',
+        title: 'Casa Quinta en Urb. Las Tapias',
+        municipio: 'San Felipe',
+        price: 48000,
+        commission: 6,
+        status: 'Disponible',
+        spec: '3 Hab · 2 Baños · 240 m²',
+        extra: 'Porche techado, tanque subterráneo',
+        image: 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=900&q=75',
+        desc: 'Excelente vivienda familiar en zona residencial tranquila de San Felipe, lista para firmar y mudarse.'
+      },
+      {
+        id: 'seed-2',
+        category: 'Carros',
+        title: 'Toyota Corolla 2014 Automático',
+        municipio: 'Yaritagua',
+        price: 11800,
+        commission: 7,
+        status: 'Disponible',
+        spec: '158.000 km · Automático',
+        extra: 'Aire acondicionado operativo, cauchos buenos',
+        image: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=900&q=75',
+        desc: 'Vehículo en muy buen estado general, ideal para uso diario o viaje por carretera en Yaracuy y Lara.'
+      },
+      {
+        id: 'seed-3',
+        category: 'Motos',
+        title: 'Bera SBR 150 cc Año 2023',
+        municipio: 'Chivacoa',
+        price: 1150,
+        commission: 8.5,
+        status: 'Disponible',
+        spec: '150 cc · 9.400 km',
+        extra: 'Documentación al día, encendido electrónico',
+        image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=75',
+        desc: 'Moto económica y rendidora, ideal para movilidad urbana y repartos en Chivacoa y alrededores.'
+      },
+      {
+        id: 'seed-4',
+        category: 'Otros',
+        title: 'Terreno Comercial / Local en Vía Principal',
+        municipio: 'Nirgua',
+        price: 22000,
+        commission: 8,
+        status: 'Disponible',
+        spec: '650 m² · Zonificación mixta',
+        extra: 'Acceso vehicular directo y servicios',
+        image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=75',
+        desc: 'Parcela con excelente visibilidad comercial en Nirgua, apta para depósito, taller o desarrollo.'
+      }
+    ];
+
+    const STORAGE_KEYS = {
+      listings: 'iy_listings_v1',
+      settings: 'iy_settings_v1'
+    };
+
+    let state = {
+      listings: [],
+      settings: { ...DEFAULT_SETTINGS },
+      selectedCategory: 'Todos',
+      isAdminAuthenticated: false
+    };
+
+    function formatUSD(amount) {
+      const num = Number(amount) || 0;
+      return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function loadState() {
+      try {
+        const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings));
+        if (savedSettings) state.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
+      } catch (e) {}
+
+      try {
+        const savedListings = JSON.parse(localStorage.getItem(STORAGE_KEYS.listings));
+        if (Array.isArray(savedListings) && savedListings.length > 0) {
+          state.listings = savedListings;
+        } else {
+          state.listings = [...SAMPLE_LISTINGS];
+          localStorage.setItem(STORAGE_KEYS.listings, JSON.stringify(state.listings));
+        }
+      } catch (e) {
+        state.listings = [...SAMPLE_LISTINGS];
+      }
+    }
+
+    async function saveListings(newListings) {
+      state.listings = newListings;
+      localStorage.setItem(STORAGE_KEYS.listings, JSON.stringify(state.listings));
+
+      if (state.settings.firebaseUrl) {
+        try {
+          const baseUrl = state.settings.firebaseUrl.replace(/\/+$/, '');
+          await fetch(`${baseUrl}/inmobiliaria_yaracuy/listings.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state.listings)
+          });
+          setCloudBadge(true);
+        } catch (err) {
+          console.warn('Error sincronizando con Firebase:', err);
+        }
+      }
+    }
+
+    async function pullFromCloudIfConfigured() {
+      if (!state.settings.firebaseUrl) {
+        setCloudBadge(false);
+        return;
+      }
+      try {
+        const baseUrl = state.settings.firebaseUrl.replace(/\/+$/, '');
+        const res = await fetch(`${baseUrl}/inmobiliaria_yaracuy/listings.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            state.listings = data;
+            localStorage.setItem(STORAGE_KEYS.listings, JSON.stringify(state.listings));
+          }
+          setCloudBadge(true);
+        }
+      } catch (e) {
+        setCloudBadge(false);
+      }
+    }
+
+    function setCloudBadge(connected) {
+      const badge = document.getElementById('cloudStatusBadge');
+      if (!badge) return;
+      if (connected) {
+        badge.innerHTML = `<i data-lucide="cloud-check" class="w-3.5 h-3.5 text-emerald-400"></i> Nube Activa`;
+      } else {
+        badge.innerHTML = `<i data-lucide="hard-drive" class="w-3.5 h-3.5 text-amber-400"></i> Modo Local`;
+      }
+      lucide.createIcons();
+    }
+
+    function buildWhatsAppUrl(message) {
+      const phone = (state.settings.whatsapp || DEFAULT_SETTINGS.whatsapp).replace(/\D/g, '');
+      return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    }
+
+    function initSelectors() {
+      const munFilter = document.getElementById('municipioFilter');
+      const fMun = document.getElementById('fMunicipio');
+      MUNICIPIOS.forEach(m => {
+        const opt1 = document.createElement('option');
+        opt1.value = m;
+        opt1.textContent = m;
+        munFilter.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = m;
+        opt2.textContent = m;
+        fMun.appendChild(opt2);
+      });
+
+      const tabsContainer = document.getElementById('categoryTabs');
+      tabsContainer.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.category = cat;
+        const active = state.selectedCategory === cat;
+        btn.className = active
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white shadow transition'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-slate-200 transition';
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          state.selectedCategory = cat;
+          initSelectors();
+          renderCatalog();
+        });
+        tabsContainer.appendChild(btn);
+      });
+
+      document.getElementById('consignWhatsAppBtn').href = buildWhatsAppUrl(
+        'Hola Inmobiliaria Yaracuy, deseo consignar un bien (casa, carro, moto u otro) con comisión del 5% al 10%.'
+      );
+      document.getElementById('yearSpan').textContent = new Date().getFullYear();
+    }
+
+    function getFilteredListings() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const mun = document.getElementById('municipioFilter').value;
+      const statusFilter = document.getElementById('estadoFilter').value;
+      const maxPrice = parseFloat(document.getElementById('maxPriceInput').value);
+
+      return state.listings.filter(item => {
+        if (state.selectedCategory !== 'Todos' && item.category !== state.selectedCategory) return false;
+        if (mun && item.municipio !== mun) return false;
+        if (statusFilter !== 'Todos' && item.status !== statusFilter) return false;
+        if (!isNaN(maxPrice) && maxPrice > 0 && Number(item.price) > maxPrice) return false;
+        if (q) {
+          const hay = `${item.title} ${item.municipio} ${item.category} ${item.spec || ''} ${item.desc || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderCatalog() {
+      const filtered = getFilteredListings();
+      const grid = document.getElementById('listingsGrid');
+      const heading = document.getElementById('catalogHeading');
+      const count = document.getElementById('resultsCount');
+
+      heading.textContent = state.selectedCategory === 'Todos'
+        ? 'Todas las publicaciones'
+        : `${state.selectedCategory} en Yaracuy`;
+      count.textContent = `${filtered.length} ${filtered.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <p class="font-bold text-navy">No hay publicaciones con esos filtros</p>
+            <p class="text-xs text-slate-500">Intenta cambiar de municipio, categoría o limpiar los filtros.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const isSold = item.status === 'Vendido';
+        const waMsg = `Hola Inmobiliaria Yaracuy, me interesa: *${item.title}* (${item.category}) en *${item.municipio}* por *${formatUSD(item.price)}*.`;
+        const waHref = buildWhatsAppUrl(waMsg);
+        const imgSrc = item.image || 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=900&q=70';
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+            <div class="relative h-48 bg-slate-100 cursor-pointer" onclick="openDetail('${item.id}')">
+              <img src="${imgSrc}" alt="${item.title}" class="w-full h-full object-cover" />
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-bold bg-navy/85 text-white">${item.category}</span>
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-bold ${isSold ? 'bg-amber-600 text-white' : 'bg-emeraldBrand text-white'}">
+                ${item.status}
+              </span>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-emeraldBrand flex items-center gap-1">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                  ${item.municipio}, Yaracuy
+                </p>
+                <h4 onclick="openDetail('${item.id}')" class="font-bold text-navy text-base mt-1 line-clamp-1 cursor-pointer hover:text-emeraldBrand">${item.title}</h4>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-1">${item.spec || ''}</p>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span class="text-lg font-extrabold text-navy">${formatUSD(item.price)}</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="openDetail('${item.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    Ver más
+                  </button>
+                  <a href="${waHref}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emeraldBrand hover:bg-emerald-600 text-white">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    window.openDetail = function(id) {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+
+      document.getElementById('detailImg').src = item.image || 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=900&q=70';
+      document.getElementById('detailBadge').textContent = item.category;
+      document.getElementById('detailLocation').textContent = `${item.municipio}, Estado Yaracuy`;
+      document.getElementById('detailTitle').textContent = item.title;
+      document.getElementById('detailPrice').textContent = formatUSD(item.price);
+      document.getElementById('detailDesc').textContent = item.desc || 'Consulta directamente por WhatsApp para más información.';
+      document.getElementById('detailStatusText').textContent = `Estado actual: ${item.status}`;
+      document.getElementById('detailStatusText').className = `text-xs font-bold ${item.status === 'Vendido' ? 'text-amber-600' : 'text-emeraldBrand'}`;
+
+      document.getElementById('detailSpecs').innerHTML = `
+        <div><span class="text-slate-400 block">Categoría</span><strong>${item.category}</strong></div>
+        <div><span class="text-slate-400 block">Especificación</span><strong>${item.spec || 'N/A'}</strong></div>
+        <div><span class="text-slate-400 block">Detalle adicional</span><strong>${item.extra || 'Consultar'}</strong></div>
+      `;
+
+      const waMsg = `Hola Inmobiliaria Yaracuy, deseo información sobre *${item.title}* en *${item.municipio}* (${formatUSD(item.price)}).`;
+      document.getElementById('detailWhatsAppLink').href = buildWhatsAppUrl(waMsg);
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    };
+
+    document.getElementById('closeDetailModal').addEventListener('click', () => {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    // Filtros
+    ['searchInput', 'municipioFilter', 'estadoFilter', 'maxPriceInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderCatalog);
+      document.getElementById(id).addEventListener('change', renderCatalog);
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      state.selectedCategory = 'Todos';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('municipioFilter').value = '';
+      document.getElementById('estadoFilter').value = 'Disponible';
+      document.getElementById('maxPriceInput').value = '';
+      initSelectors();
+      renderCatalog();
+    });
+
+    // Acceso y Panel Admin
+    document.getElementById('openAdminBtn').addEventListener('click', () => {
+      if (state.isAdminAuthenticated) {
+        openAdminPanel();
+      } else {
+        document.getElementById('loginError').classList.add('hidden');
+        document.getElementById('adminPasswordInput').value = '';
+        const m = document.getElementById('loginModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    });
+
+    document.getElementById('closeLoginModal').addEventListener('click', () => {
+      const m = document.getElementById('loginModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inputPass = document.getElementById('adminPasswordInput').value;
+      if (inputPass === state.settings.passwordHash) {
+        state.isAdminAuthenticated = true;
+        const loginM = document.getElementById('loginModal');
+        loginM.classList.add('hidden');
+        loginM.classList.remove('flex');
+        openAdminPanel();
+      } else {
+        document.getElementById('loginError').classList.remove('hidden');
+      }
+    });
+
+    function openAdminPanel() {
+      document.getElementById('sWhatsapp').value = state.settings.whatsapp || '';
+      document.getElementById('sFirebaseUrl').value = state.settings.firebaseUrl || '';
+      updateCommissionCalculator();
+      renderAdminStatsAndList();
+      const adminM = document.getElementById('adminModal');
+      adminM.classList.remove('hidden');
+      adminM.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    document.getElementById('closeAdminModal').addEventListener('click', () => {
+      const m = document.getElementById('adminModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('logoutAdminBtn').addEventListener('click', () => {
+      state.isAdminAuthenticated = false;
+      const m = document.getElementById('adminModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    // Pestañas internas Admin
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.adminTab;
+        document.querySelectorAll('.admin-tab-btn').forEach(b => {
+          b.className = 'admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+        });
+        btn.className = 'admin-tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-navy text-white';
+
+        if (tab === 'listings') {
+          document.getElementById('adminTabListings').classList.remove('hidden');
+          document.getElementById('adminTabSettings').classList.add('hidden');
+          document.getElementById('adminTabSettings').classList.remove('grid');
+        } else {
+          document.getElementById('adminTabListings').classList.add('hidden');
+          document.getElementById('adminTabSettings').classList.remove('hidden');
+          document.getElementById('adminTabSettings').classList.add('grid');
+        }
+      });
+    });
+
+    // Calculadora de comisión 5% - 10%
+    function clampCommission(val) {
+      const n = parseFloat(val);
+      if (isNaN(n)) return 7.5;
+      return Math.min(10, Math.max(5, n));
+    }
+
+    function updateCommissionCalculator() {
+      const price = Math.max(0, parseFloat(document.getElementById('fPrice').value) || 0);
+      const rate = clampCommission(document.getElementById('fCommission').value);
+      document.getElementById('fCommission').value = rate;
+      document.getElementById('commissionValueBadge').textContent = `${rate.toFixed(1)}%`;
+
+      const advisorGain = price * (rate / 100);
+      const ownerNet = Math.max(0, price - advisorGain);
+
+      document.getElementById('calcPublicPrice').textContent = formatUSD(price);
+      document.getElementById('calcAdvisorGain').textContent = formatUSD(advisorGain);
+      document.getElementById('calcOwnerNet').textContent = formatUSD(ownerNet);
+    }
+
+    document.getElementById('fPrice').addEventListener('input', updateCommissionCalculator);
+    document.getElementById('fCommission').addEventListener('input', updateCommissionCalculator);
+
+    document.querySelectorAll('.comm-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('fCommission').value = btn.dataset.commPreset;
+        updateCommissionCalculator();
+      });
+    });
+
+    // Etiquetas dinámicas por categoría en el formulario
+    function updateCategoryLabels() {
+      const cat = document.getElementById('fCategory').value;
+      const specLabel = document.getElementById('fSpecLabel');
+      const extraLabel = document.getElementById('fExtraLabel');
+
+      if (cat === 'Carros') {
+        specLabel.textContent = 'Kilometraje / Transmisión *';
+        extraLabel.textContent = 'Año / Estado mecánico';
+      } else if (cat === 'Casas') {
+        specLabel.textContent = 'Habitaciones / Baños / Metraje *';
+        extraLabel.textContent = 'Urbanización / Servicios';
+      } else if (cat === 'Motos') {
+        specLabel.textContent = 'Cilindrada (cc) / Kilometraje *';
+        extraLabel.textContent = 'Año / Documentación';
+      } else {
+        specLabel.textContent = 'Medida / Tipo de bien *';
+        extraLabel.textContent = 'Condición / Ubicación exacta';
+      }
+    }
+    document.getElementById('fCategory').addEventListener('change', updateCategoryLabels);
+
+    // Subida de imagen comprimida a base64
+    document.getElementById('fImageFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          document.getElementById('fImageUrl').value = canvas.toDataURL('image/jpeg', 0.72);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Guardar / Editar publicación
+    document.getElementById('listingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const rate = clampCommission(document.getElementById('fCommission').value);
+      const entry = {
+        id: editId || ('item-' + Date.now()),
+        category: document.getElementById('fCategory').value,
+        municipio: document.getElementById('fMunicipio').value,
+        price: parseFloat(document.getElementById('fPrice').value) || 0,
+        commission: rate,
+        status: document.getElementById('fStatus').value,
+        title: document.getElementById('fTitle').value.trim(),
+        spec: document.getElementById('fSpec').value.trim(),
+        extra: document.getElementById('fExtra').value.trim(),
+        image: document.getElementById('fImageUrl').value.trim(),
+        desc: document.getElementById('fDesc').value.trim()
+      };
+
+      const updated = editId
+        ? state.listings.map(x => x.id === editId ? entry : x)
+        : [entry, ...state.listings];
+
+      await saveListings(updated);
+      resetListingForm();
+      renderCatalog();
+      renderAdminStatsAndList();
+    });
+
+    function resetListingForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('listingForm').reset();
+      document.getElementById('fCommission').value = '7.5';
+      document.getElementById('formTitle').innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4 text-emeraldBrand"></i> Nueva Publicación`;
+      document.getElementById('submitListingText').textContent = 'Publicar Anuncio';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      updateCategoryLabels();
+      updateCommissionCalculator();
+      lucide.createIcons();
+    }
+
+    document.getElementById('cancelEditBtn').addEventListener('click', resetListingForm);
+
+    window.editListing = function(id) {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('fCategory').value = item.category;
+      document.getElementById('fMunicipio').value = item.municipio;
+      document.getElementById('fPrice').value = item.price;
+      document.getElementById('fCommission').value = clampCommission(item.commission ?? 7.5);
+      document.getElementById('fStatus').value = item.status;
+      document.getElementById('fTitle').value = item.title;
+      document.getElementById('fSpec').value = item.spec || '';
+      document.getElementById('fExtra').value = item.extra || '';
+      document.getElementById('fImageUrl').value = item.image || '';
+      document.getElementById('fDesc').value = item.desc || '';
+
+      document.getElementById('formTitle').innerHTML = `<i data-lucide="edit-3" class="w-4 h-4 text-amber-500"></i> Editando Publicación`;
+      document.getElementById('submitListingText').textContent = 'Guardar Cambios';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      updateCategoryLabels();
+      updateCommissionCalculator();
+      lucide.createIcons();
+    };
+
+    window.toggleSoldStatus = async function(id) {
+      const updated = state.listings.map(item => {
+        if (item.id !== id) return item;
+        return { ...item, status: item.status === 'Vendido' ? 'Disponible' : 'Vendido' };
+      });
+      await saveListings(updated);
+      renderCatalog();
+      renderAdminStatsAndList();
+    };
+
+    window.deleteListing = async function(id) {
+      const updated = state.listings.filter(item => item.id !== id);
+      await saveListings(updated);
+      renderCatalog();
+      renderAdminStatsAndList();
+    };
+
+    function renderAdminStatsAndList() {
+      let availVol = 0, availComm = 0, soldVol = 0, soldComm = 0, soldCount = 0, rateSum = 0;
+
+      state.listings.forEach(item => {
+        const price = Number(item.price) || 0;
+        const rate = clampCommission(item.commission ?? 7.5);
+        const comm = price * (rate / 100);
+        rateSum += rate;
+
+        if (item.status === 'Vendido') {
+          soldVol += price;
+          soldComm += comm;
+          soldCount += 1;
+        } else {
+          availVol += price;
+          availComm += comm;
+        }
+      });
+
+      const totalComm = availComm + soldComm;
+      const avgRate = state.listings.length > 0 ? (rateSum / state.listings.length).toFixed(1) : '0.0';
+
+      document.getElementById('statProjectedComm').textContent = formatUSD(availComm);
+      document.getElementById('statProjectedVolume').textContent = `Inventario disponible: ${formatUSD(availVol)}`;
+      document.getElementById('statClosedComm').textContent = formatUSD(soldComm);
+      document.getElementById('statClosedCount').textContent = `${soldCount} ${soldCount === 1 ? 'operación vendida' : 'operaciones vendidas'} (${formatUSD(soldVol)})`;
+      document.getElementById('statTotalComm').textContent = formatUSD(totalComm);
+      document.getElementById('statAvgRate').textContent = `Tasa promedio: ${avgRate}%`;
+
+      const container = document.getElementById('adminListingsContainer');
+      if (state.listings.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500">No hay publicaciones registradas.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.listings.map(item => {
+        const rate = clampCommission(item.commission ?? 7.5);
+        const commAmount = (Number(item.price) || 0) * (rate / 100);
+        const isSold = item.status === 'Vendido';
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-navy text-white">${item.category}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded ${isSold ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${item.status}</span>
+                <span class="text-xs font-semibold text-slate-600">${item.municipio}</span>
+              </div>
+              <p class="font-bold text-navy text-sm">${item.title}</p>
+              <p class="text-xs text-slate-600">
+                Precio: <strong>${formatUSD(item.price)}</strong> ·
+                Comisión: <strong class="text-emeraldBrand">${rate.toFixed(1)}% (${formatUSD(commAmount)})</strong>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="toggleSoldStatus('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700">
+                Marcar ${isSold ? 'Disponible' : 'Vendido'}
+              </button>
+              <button onclick="editListing('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800">
+                Editar
+              </button>
+              <button onclick="deleteListing('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 border border-red-200 text-red-700">
+                Eliminar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Configuración WhatsApp y Contraseña
+    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const wa = document.getElementById('sWhatsapp').value.trim();
+      const newPass = document.getElementById('sPassword').value.trim();
+
+      state.settings.whatsapp = wa || DEFAULT_SETTINGS.whatsapp;
+      if (newPass) state.settings.passwordHash = newPass;
+
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+      document.getElementById('sPassword').value = '';
+      document.getElementById('settingsSavedMsg').classList.remove('hidden');
+      initSelectors();
+      renderCatalog();
+      setTimeout(() => document.getElementById('settingsSavedMsg').classList.add('hidden'), 3000);
+    });
+
+    // Sincronización Nube Firebase
+    document.getElementById('connectCloudBtn').addEventListener('click', async () => {
+      const url = document.getElementById('sFirebaseUrl').value.trim();
+      const msgEl = document.getElementById('cloudMsg');
+      if (!url) {
+        msgEl.textContent = 'Ingresa una URL válida de Firebase Realtime Database.';
+        return;
+      }
+      state.settings.firebaseUrl = url;
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+      msgEl.textContent = 'Sincronizando con la nube...';
+      await saveListings(state.listings);
+      msgEl.textContent = 'Sincronización activa con Firebase.';
+    });
+
+    document.getElementById('disconnectCloudBtn').addEventListener('click', () => {
+      state.settings.firebaseUrl = '';
+      document.getElementById('sFirebaseUrl').value = '';
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+      setCloudBadge(false);
+      document.getElementById('cloudMsg').textContent = 'Modo local activado.';
+    });
+
+    // Arranque
+    loadState();
+    initSelectors();
+    renderCatalog();
+    updateCommissionCalculator();
+    pullFromCloudIfConfigured().then(() => {
+      renderCatalog();
+    });
+    lucide.createIcons();
+  </script>
+</body>
+</html>
